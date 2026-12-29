@@ -1,0 +1,35 @@
+[settings]
+wounded_claim_ms         = 5000   ; a wounded or surrendered enemy is finished by one squad: the first to take him, while it keeps him in view this recently
+wounded_steal_dist       = 10     ; another squad takes him over only when it is this much closer; a squad on its way leaves him unless he lies at its destination
+finish_wounded           = true   ; 2026-11-14: a lying wounded enemy is finished (he heals in 90 s and stands up behind the attack): shot from the position by a fighter who sees him and no living enemy...
+finish_walk_dist         = 60     ; with no living enemy left one fighter per wounded enemy walks to him from this far and finishes him; the others keep watching the sector
+wounded_health           = 30     ; below this health (%) a stalker lies wounded (was 20)
+wound_instead_of_death   = 50     ; chance (%) that a lethal hit not in the head leaves him lying wounded (0 = off)
+garrison_balance         = true   ; on the player's level a regular squad standing above the limit of its point leaves for the nearest own point of the level with room; on a level without the player (and when he leaves it) the surplus is moved as a record or disappears
+garrison_surplus_grace_ms = 300000 ; on the player's level a surplus squad stays this long first (a strike group can be gathered and sent on)
+garrison_check_ms        = 20000  ; every point is looked at this often; one squad leaves a point per check
+hunt_remnants            = true   ; near its point, after a quiet spell, the squad itself targets the living hostile squad (the same order as the player's "attack"), then returns to the point with its previous order
+hunt_start_dist          = 60     ; the squad (its commander) is this close to the point
+hunt_quiet_ms            = 10000  ; no fight for this long
+hunt_far_dist            = 150    ; the garrison of the point is hunted this far from its centre...
+hunt_near_dist           = 45     ; ...any other hostile squad only this close to it
+hunt_timeout_ms          = 120000 ; no contact for this long (and no fight right now): back to the point, the same enemy squad is left alone for hunt_retry_ms
+hunt_retry_ms            = 60000
+hunt_garrison_dist       = 35     ; a squad standing on its own point goes out only for remnants this close to the centre...
+hunt_garrison_max_enemies = 1     ; ...of at most this many fighters, and only when another own squad stays on the point
+ztx_wounds = true
+ztx_medkits = true
+ztx_zombied = true
+ztx_fx = true
+ztx_reports = true
+ztx_refill = true
+ztx_strategy = true
+
+ztx_campfires = true
+
+assault_gather = true
+crush_ratio = 2
+battle_turns = false
+finish_fight_dist = 15
+finish_march_dist = 25
+finish_timeout_ms = 45000
