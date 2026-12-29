@@ -47,7 +47,7 @@ local DEFAULTS = {
   corpse_bleed_duration_ms = 4500,
   corpse_bleed_interval_ms = 1100,
   max_bleeding_entities = 6,
-  debug = false
+  debug_enabled = false
 }
 
 local cfg = {}
@@ -163,7 +163,7 @@ local hooks_registered = false
 local bus_subscriptions = {}
 
 local function log(fmt, ...)
-  if cfg.debug and type(printf) == "function" then
+  if cfg.debug_enabled and type(printf) == "function" then
     utils.debug("[gw_hit_fx] " .. fmt, ...)
   end
 end
@@ -229,7 +229,7 @@ local function load_ini_config()
   cfg.corpse_bleed_duration_ms = math.max(0, ini_float(ini, "settings", "corpse_bleed_duration_ms", DEFAULTS.corpse_bleed_duration_ms))
   cfg.corpse_bleed_interval_ms = math.max(150, ini_float(ini, "settings", "corpse_bleed_interval_ms", DEFAULTS.corpse_bleed_interval_ms))
   cfg.max_bleeding_entities = math.max(0, math.floor(ini_float(ini, "settings", "max_bleeding_entities", DEFAULTS.max_bleeding_entities)))
-  cfg.debug = ini_bool(ini, "settings", "debug", DEFAULTS.debug)
+  cfg.debug_enabled = ini_bool(ini, "settings", "debug", DEFAULTS.debug_enabled)
 end
 
 function configure(opts)
