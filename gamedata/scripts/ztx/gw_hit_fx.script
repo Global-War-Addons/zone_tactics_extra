@@ -1189,6 +1189,34 @@ function on_game_load()
   cleanup_all()
 end
 
+-- The engine keeps both values in user.ltx, so the previous ones come back when the game is left.
+local marks
+local function show_marks()
+  if marks or not cfg.enable_skeleton_wallmarks then
+    return
+  end
+  local console = get_console()
+  marks = {on = console:get_integer("r__wallmarks_on_skeleton"), ttl = console:get_float("r__wallmark_ttl")}
+  console:execute("r__wallmarks_on_skeleton 1")
+  if cfg.wallmark_ttl > marks.ttl then
+    marks.raised = math.min(cfg.wallmark_ttl, 600)
+    console:execute("r__wallmark_ttl " .. marks.raised)
+  end
+end
+
+local function restore_marks()
+  if not marks then
+    return
+  end
+  local console = get_console()
+  console:execute("r__wallmarks_on_skeleton " .. marks.on)
+  -- A graphics preset chosen during the game has set its own time: leave it.
+  if marks.raised and math.abs(console:get_float("r__wallmark_ttl") - marks.raised) < 0.5 then
+    console:execute("r__wallmark_ttl " .. marks.ttl)
+  end
+  marks = nil
+end
+
 local function subscribe_event_bus()
   if not (event_bus and type(event_bus.subscribe) == "function") then
     return
@@ -1222,6 +1250,8 @@ function start()
     RegisterScriptCallback("on_game_load", on_game_load)
     RegisterScriptCallback("on_level_changing", cleanup_all)
     RegisterScriptCallback("actor_on_net_destroy", cleanup_all)
+    RegisterScriptCallback("actor_on_first_update", show_marks)
+    RegisterScriptCallback("actor_on_net_destroy", restore_marks)
     RegisterScriptCallback("actor_on_update", on_update)
     RegisterScriptCallback("npc_on_hit_callback", on_npc_hit)
     RegisterScriptCallback("monster_on_hit_callback", on_monster_hit)
@@ -1239,6 +1269,7 @@ function detach()
   for _, token in ipairs(bus_subscriptions) do event_bus.unsubscribe(token) end
   hooks_registered, bus_subscriptions = false, {}
   cleanup_all()
+  restore_marks()
 end
 
 return M
