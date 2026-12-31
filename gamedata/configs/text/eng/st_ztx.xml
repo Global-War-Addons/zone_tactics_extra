@@ -54,4 +54,19 @@
   <string id="st_gw_report_captured_partial">
     <text>Point "%s" secured. Confirmed losses in our squad: %s.</text>
   </string>
+  <string id="st_ztx_menu_name">
+    <text>Zone Tactics</text>
+  </string>
+  <string id="st_ztx_gw_npc_conflict">
+    <text>The addon gw_npc is on. It does not work together with Zone Tactics: fighters may freeze or act wrongly. Close the game and turn gw_npc off in the launcher.</text>
+  </string>
+  <string id="ui_mm_zone_tactics_extra">
+    <text>Zone Tactics Extra</text>
+  </string>
+  <string id="ui_mm_ztx_full_combat">
+    <text>Full squad combat</text>
+  </string>
+  <string id="ui_mm_ztx_full_combat_hint">
+    <text>Squads fight by the rules of Zone Tactics: roles, assault and defence of points, cover, clearing buildings. The built-in tactics of Global War are off meanwhile. Clear the box to bring the built-in tactics back. Takes effect after loading a save or starting a new game.</text>
+  </string>
 </string_table>

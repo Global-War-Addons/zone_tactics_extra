@@ -54,4 +54,19 @@
   <string id="st_gw_report_captured_partial">
     <text>Точка «%s» взята. Подтверждённые потери нашего отряда: %s.</text>
   </string>
+  <string id="st_ztx_menu_name">
+    <text>Тактика Зоны</text>
+  </string>
+  <string id="st_ztx_gw_npc_conflict">
+    <text>Включён аддон gw_npc. Вместе с «Тактикой Зоны» он не работает: бойцы могут застывать и ошибаться. Закройте игру и выключите gw_npc в лаунчере.</text>
+  </string>
+  <string id="ui_mm_zone_tactics_extra">
+    <text>Тактика Зоны — Extra</text>
+  </string>
+  <string id="ui_mm_ztx_full_combat">
+    <text>Полный бой отрядов</text>
+  </string>
+  <string id="ui_mm_ztx_full_combat_hint">
+    <text>Отряды воюют по правилам Zone Tactics: роли, штурм и оборона точек, укрытия, зачистка зданий. Встроенная тактика Global War при этом выключена. Если снять галочку, вернётся встроенная тактика. Действует после загрузки сохранения или новой игры.</text>
+  </string>
 </string_table>

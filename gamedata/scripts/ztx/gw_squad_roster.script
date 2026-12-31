@@ -3,8 +3,8 @@ return function(context)
 local M = {}
 setmetatable(M, {__index = context})
 setfenv(1, M)
--- РЎРѕСЃС‚Р°РІ РґР»СЏ РџР”Рђ РїСЂРѕРІРµСЂСЏРµС‚СЃСЏ РїРѕ Р¶РёРІС‹Рј СЃРµСЂРІРµСЂРЅС‹Рј/РєР»РёРµРЅС‚СЃРєРёРј РѕР±СЉРµРєС‚Р°Рј, Р±РµР· РёР·РјРµРЅРµРЅРёСЏ РѕС‚СЂСЏРґР° РёР· РїРѕРґСЃРєР°Р·РєРё.
--- РќР°С‚РёРІРЅС‹Р№ npc_count() СЃС‡РёС‚Р°РµС‚ Р·Р°РїРёСЃРё РІ РіСЂСѓРїРїРµ: С‚Р°Рј РјРѕРіСѓС‚ РµС‰С‘ РѕСЃС‚Р°РІР°С‚СЊСЃСЏ РїРѕРіРёР±С€РёРµ Рё СѓРґР°Р»С‘РЅРЅС‹Рµ ID.
+-- Состав для ПДА проверяется по живым серверным/клиентским объектам, без изменения отряда из подсказки.
+-- Нативный npc_count() считает записи в группе: там могут ещё оставаться погибшие и удалённые ID.
 function count(squad, details)
   if not squad or squad.__gw_released then return 0, 0, 0 end
   local total, wounded, nearby = 0, 0, 0
@@ -12,7 +12,7 @@ function count(squad, details)
   local origin = commander and commander.position
   for member in squad:squad_members() do
     local se = alife_object(member.id)
-    -- РџРѕСЃР»Рµ РїРѕРІС‚РѕСЂРЅРѕРіРѕ РёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ ID С‡СѓР¶РѕР№ NPC РЅРµ СЃС‚Р°РЅРѕРІРёС‚СЃСЏ Р±РѕР№С†РѕРј СЃС‚Р°СЂРѕРіРѕ РѕС‚СЂСЏРґР°.
+    -- После повторного использования ID чужой NPC не становится бойцом старого отряда.
     if se and (se.group_id == nil or se.group_id == squad.id) then
       local st = db.storage[member.id]
       local npc = st and st.object

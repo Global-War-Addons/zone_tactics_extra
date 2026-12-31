@@ -1,0 +1,370 @@
+----------------------------------------------------------------------------------------------------
+-- Walkers
+---------------------------------------------------------------------------------------------------------------------
+class "evaluator_need_walker"(property_evaluator)
+function evaluator_need_walker:__init(storage, name)
+  super(nil, name)
+  self.st = storage
+end
+function evaluator_need_walker:evaluate()
+  return xr_logic.is_active(self.object, self.st)
+end
+
+local assoc_tbl = {
+  idle = {director = {"wait"}},
+  harmonica = {director = {"play_harmonica"}},
+  guitar = {director = {"play_guitar"}},
+  story = {director = {"wait"}}
+}
+
+-- W5-5: нативный action_walker_activity плагина gw_npc. Тик натив делает сам (move_mgr,
+-- состояние, звук), лагерь sr_camp остаётся здесь (update_camp). Поля, от которых зависит тик, Lua передаёт плагину
+-- при каждом их изменении (sync_native) - в любом режиме, чтобы переключение в 1 застало данные
+local EXPORT_WALKER_SETUP = "gw_npc.act_walker_setup"
+
+local function sync_native(action, npc)
+  npc = npc or action.object
+  -- Только НПС, которых берёт натив (нативный менеджер состояний): у остальных плагину эти поля не нужны
+  if not state_mgr_native.is_native(npc:id()) then
+    return
+  end
+  local in_camp = action.in_camp == true
+  local use_camp = action.st.use_camp == true
+  local sound = action.st.sound_idle
+  local last = action.__native_sync
+  if last and last.in_camp == in_camp and last.use_camp == use_camp and last.sound == sound then
+    return
+  end
+  local api = rawget(_G, "plugins")
+  if api == nil or not api.has(EXPORT_WALKER_SETUP) then
+    return
+  end
+  action.__native_sync = {in_camp = in_camp, use_camp = use_camp, sound = sound}
+  api.call(EXPORT_WALKER_SETUP, npc, use_camp, sound, in_camp)
+end
+
+----------------------------------------------------------------------------------------------------------------------
+class "action_walker_activity"(action_base)
+function action_walker_activity:__init(npc, action_name, storage)
+  super(nil, action_name)
+  self.st = storage
+  self.move_mgr = db.storage[npc:id()].move_mgr
+  storage.__action = self -- швы натива находят здесь Lua-экшен НПС
+
+  self.st.description = "walker_camp"
+  self.avail_actions = xr_animpoint_predicates.associations[self.st.description] or {}
+  self.st.approved_actions = {}
+
+  for k, v in pairs(self.avail_actions) do
+    -- Убираем те действия, которые не подходят по прекондишну
+    if v.predicate(npc:id()) == true then
+      self.st.approved_actions[#self.st.approved_actions+1] = v
+    end
+  end
+end
+function action_walker_activity:initialize()
+  action_base.initialize(self)
+  --alun_utils.debug_write(strformat("action_walker_activity:initialize %s",self.object:name()))
+  self.object:set_desired_position()
+  self.object:set_desired_direction()
+  self:reset_scheme(nil, self.object)
+end
+function action_walker_activity:activate_scheme(loading, npc)
+  self.st.signals = {}
+  -- Новая активация: плагин мог потерять поля (перезагрузка плагина, xr_logic.restart_section) - передать их заново
+  self.__native_sync = nil
+  self:reset_scheme(loading, npc)
+end
+function action_walker_activity:reset_scheme(loading, npc)
+  self.__alert_hold = nil
+  if self.st.path_walk_info == nil then
+    self.st.path_walk_info = utils.path_parse_waypoints(self.st.path_walk)
+  end
+  if self.st.path_look_info == nil then
+    self.st.path_look_info = utils.path_parse_waypoints(self.st.path_look)
+  end
+  if (self.move_mgr) then
+    self.move_mgr:reset(
+      self.st.path_walk,
+      self.st.path_walk_info,
+      self.st.path_look,
+      self.st.path_look_info,
+      self.st.team,
+      self.st.suggested_state
+    )
+  end
+  sync_native(self, npc)
+end
+function action_walker_activity:execute()
+  action_base.execute(self)
+
+  local tg = time_global()
+  if self.move_mgr and self.move_mgr.check_nav_yield and self.move_mgr:check_nav_yield(tg) then
+    return
+  end
+  local cur_state = state_mgr.get_state(self.object)
+  local on_lad = gw_squad_combat and type(gw_squad_combat.on_ladder_now) == "function" and
+    gw_squad_combat.on_ladder_now(self.object) ~= nil
+  local sector = (not on_lad) and cur_state ~= "sleep" and cur_state ~= "sleep_sit" and
+    gw_squad_combat and type(gw_squad_combat.alert_direction) == "function" and
+    gw_squad_combat.alert_direction(self.object, tg) or nil
+  if sector then
+    if self.in_camp == true and self.camp ~= nil then
+      self.camp:unregister_npc(self.object:id())
+      self.in_camp = nil
+      self.camp = nil
+    end
+    self.__alert_hold = true
+    state_mgr.set_state(self.object, "threat_na", nil, nil, {look_position = sector}, {fast_set = true})
+    return
+  elseif self.__alert_hold then
+    self.__alert_hold = nil
+    if self.move_mgr and self.move_mgr.continue then
+      self.move_mgr:continue()
+    end
+  end
+
+  self.move_mgr:update()
+
+  -- Определяем, в каком мы кемпе.
+  local state = state_mgr.get_state(self.object)
+  self:update_camp(state)
+
+  if (state == "sleep" or state == "sleep_sit") then
+    return
+  end
+
+  if not self.in_camp and self.st.sound_idle ~= nil then
+    xr_sound.set_sound_play(self.object:id(), self.st.sound_idle)
+  end
+end
+
+-- Лагерь на тике (общий для Lua-тика и шва натива native_camp)
+function action_walker_activity:update_camp(state)
+  local camp = sr_camp.get_current_camp(self.object:position())
+  if (camp) then
+    if (self.st.use_camp == true and state ~= "sleep" and state ~= "sleep_sit") then
+      -- W5-1: register once per stay in a camp. The old flow registered on every tick,
+      -- and every register_npc resets the camp state of the NPC to the active state of the camp (for monolith and
+      -- deathsquadron the whole camp to trans_0) and runs the roles and the sound manager again.
+      local id = self.object:id()
+      if not (self.in_camp and self.camp == camp and camp.npc[id]) then
+        if (self.in_camp and self.camp ~= nil and self.camp ~= camp) then
+          self.camp:unregister_npc(id)
+        end
+        self.camp = camp
+        self.camp:register_npc(id)
+      end
+      self.in_camp = true
+    elseif (self.st.use_camp == false or state == "sleep" or state == "sleep_sit") then
+      if self.in_camp == true then
+        self.camp:unregister_npc(self.object:id())
+        self.in_camp = nil
+        self.camp = nil
+      end
+    end
+  elseif (self.in_camp == true and self.camp ~= nil) then
+    self.camp:unregister_npc(self.object:id())
+    self.in_camp = nil
+    self.camp = nil
+  end
+  sync_native(self)
+end
+
+function action_walker_activity:update()
+  --printf("update")
+  if self.camp == nil then
+    return
+  end
+
+  local camp_action, is_director = self.camp:get_camp_action(self.object:id())
+  --printf("camp_action %s, %s", camp_action, tostring(is_director))
+
+  if not is_director or not assoc_tbl[camp_action] then
+    return
+  end
+
+  local tbl = assoc_tbl[camp_action].director
+  local anm = tbl[math.random(#tbl)]
+  state_mgr.set_state(self.object, anm)
+end
+
+function action_walker_activity:finalize()
+  self.__alert_hold = nil
+  self:finalize_scheme()
+  action_base.finalize(self)
+end
+-- finalize без action_base (общий для Lua и шва натива native_finalize)
+function action_walker_activity:finalize_scheme()
+  self.move_mgr:finalize()
+
+  if self.in_camp == true and self.camp ~= nil then
+    self.camp:unregister_npc(self.object:id())
+    self.in_camp = nil
+  end
+  sync_native(self)
+end
+--' Возвращает достиг ли персонаж точки начала работы схемы
+function action_walker_activity:position_riched()
+  return self.move_mgr:arrived_to_first_waypoint()
+end
+
+function action_walker_activity:net_destroy(npc)
+  if self.in_camp == true and self.camp ~= nil then
+    self.camp:unregister_npc(npc:id())
+    self.in_camp = nil
+  end
+end
+
+----------------------------------------------------------------------------------------------------------------------
+-- Вызовы из натива (gw_npc, ActWalker)
+----------------------------------------------------------------------------------------------------------------------
+
+local function native_action(npc)
+  local entry = db.storage[npc:id()]
+  local st = entry and entry.walker
+  return st and st.__action
+end
+
+-- initialize натива: reset_scheme (пути, move_mgr:reset; передаёт поля тика плагину)
+function native_reset(npc)
+  local action = native_action(npc)
+  if action then
+    -- Плагин мог потерять поля (новая жизнь id, перезагрузка плагина): передать их заново при любом совпадении
+    action.__native_sync = nil
+    action:reset_scheme(nil, npc)
+  end
+end
+
+-- Плагин потерял поля посреди прогона (перезагрузка плагина): передать их заново, без reset пути и move_mgr
+function native_resync(npc)
+  local action = native_action(npc)
+  if action then
+    action.__native_sync = nil
+    sync_native(action, npc)
+  end
+end
+
+-- Лагерь на тике натива (натив зовёт, только если use_camp или НПС в лагере)
+function native_camp(npc, state)
+  local action = native_action(npc)
+  if action then
+    action:update_camp(state)
+  end
+end
+
+-- move_mgr:update() для НПС с Lua-move_mgr
+function native_move_update(npc)
+  local action = native_action(npc)
+  if action then
+    action.move_mgr:update()
+  end
+end
+
+-- finalize натива
+function native_finalize(npc)
+  local action = native_action(npc)
+  if action then
+    action:finalize_scheme()
+  end
+end
+
+-- Сверка: поля Lua-экшена, которые натив держит у себя, "<in_camp> <use_camp>" (0/1)
+function native_verify(npc)
+  local action = native_action(npc)
+  if not action then
+    return nil
+  end
+  return string.format("%d %d", action.in_camp == true and 1 or 0, action.st.use_camp == true and 1 or 0)
+end
+
+----------------------------------------------------------------------------------------------------------------------
+--walker binder
+----------------------------------------------------------------------------------------------------------------------
+function add_to_binder(npc, ini, scheme, section, storage)
+  --printf("DEBUG: add_to_binder: scheme='%s', section='%s'", scheme, section)
+  local operators = {}
+  local properties = {}
+
+  local manager = npc:motivation_action_manager()
+
+  properties["event"] = xr_evaluators_id.reaction
+  properties["need_walker"] = xr_evaluators_id.zmey_walker_base + 1
+
+  properties["state_mgr_logic_active"] = xr_evaluators_id.state_mgr + 4
+
+  operators["action_walker"] = xr_actions_id.zmey_walker_base + 1
+
+  -- -- evaluators
+  --		callstack()
+  manager:add_evaluator(properties["need_walker"], this.evaluator_need_walker(storage, "walker_need"))
+
+  -- У НПС с нативным менеджером состояний экшен называется action_walker_activity_shim: его берёт натив (W5-5)
+  local action_name = state_mgr_native.is_native(npc:id()) and "action_walker_activity_shim" or "action_walker_activity"
+  local new_action = this.action_walker_activity(npc, action_name, storage)
+  new_action:add_precondition(world_property(stalker_ids.property_alive, true))
+  new_action:add_precondition(world_property(stalker_ids.property_danger, false))
+  new_action:add_precondition(world_property(stalker_ids.property_enemy, false))
+  --new_action:add_precondition(world_property(xr_danger.evaid,false))
+  new_action:add_precondition(world_property(stalker_ids.property_anomaly, false))
+  new_action:add_precondition(world_property(properties["need_walker"], true))
+  modules.add_common_precondition(scheme, new_action)
+
+  new_action:add_effect(world_property(properties["need_walker"], false))
+  new_action:add_effect(world_property(properties["state_mgr_logic_active"], false))
+  manager:add_action(operators["action_walker"], new_action)
+
+  -- Зарегистрировать все actions, в которых должен быть вызван метод reset_scheme при изменении настроек схемы:
+  xr_logic.subscribe_action_for_events(npc, storage, new_action)
+
+  new_action = manager:action(xr_actions_id.alife)
+  new_action:add_precondition(world_property(properties["need_walker"], false))
+end
+
+-- Включение схемы
+--
+-- enabled - включена ли схема
+-- path_walk - основной путь, по которому ходит охранник
+-- path_look [опционально] - путь, куда смотрит охранник
+-- team [опционально] - команда для синхронизации
+--
+function set_scheme(npc, ini, scheme, section, gulag_name)
+  --printf("DEBUG: set_scheme: scheme='%s', section='%s', gulag_name='%s'", scheme, section, tostring(gulag_name))
+  local st = xr_logic.assign_storage_and_bind(npc, ini, scheme, section)
+  --printf("DEBUG: set_scheme: storage assigned")
+
+  st.logic = xr_logic.cfg_get_switch_conditions(ini, section, npc)
+
+  st.path_walk = utils.prefix_r_string(ini, section, "path_walk", gulag_name)
+
+  if not utils.level_patrol_path_exists(st.path_walk) then
+    printf("ERROR: There is no patrol path %s", st.path_walk)
+    callstack()
+    return
+  end
+
+  st.path_look = utils.prefix_r_string(ini, section, "path_look", gulag_name)
+
+  if st.path_walk == st.path_look then
+    printf(
+      "ERROR: You are trying to set 'path_look' equal to 'path_walk' in section [%s] for npc [%s]",
+      section,
+      npc:name()
+    )
+  end
+
+  -- not sure if used anymore
+  --st.team      = utils.prefix_r_string(ini,section,"team",gulag_name)
+
+  st.sound_idle = ini:r_string_ex(section, "sound_idle")
+  st.use_camp = ini:r_bool_ex(section, "use_camp", false)
+
+  st.suggested_state = {}
+  st.suggested_state.standing = ini:r_string_ex(section, "def_state_standing")
+
+  st.suggested_state.moving = ini:r_string_ex(section, "def_state_moving1")
+  st.suggested_state.moving = ini:r_string_ex(section, "def_state_moving") or st.suggested_state.moving
+
+  st.path_walk_info = nil -- Будут инициализированы в reset(), сейчас пути могут быть еще
+  st.path_look_info = nil -- не загружены.
+end

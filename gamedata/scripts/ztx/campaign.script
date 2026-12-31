@@ -1,4 +1,4 @@
--- Extra ALife and assault policies. The GW planner owns all movement.
+-- Extra ALife policies, and assault policies for the squad combat of GW. The full squad combat has its own.
 return function(ctx, flags, ini, listen, hook)
   local eliminated, orders, due = {}, {}, {}
   local function opt(k, d) return ini:r_float_ex("settings",k) or d end
@@ -175,6 +175,6 @@ return function(ctx, flags, ini, listen, hook)
       op.cap=cap
     end
   end
-  listen("squad_on_update",update)
+  if not ctx.full_combat then listen("squad_on_update",update) end
   return reset
 end

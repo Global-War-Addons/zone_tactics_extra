@@ -3,8 +3,8 @@ return function(context)
 local M = {}
 setmetatable(M, {__index = context})
 setfenv(1, M)
--- РЎРјРµСЂС‚РµР»СЊРЅРѕРµ РїРѕРїР°РґР°РЅРёРµ РІ С‚РµР»Рѕ: С‚РѕС‡РЅС‹Р№ СѓСЂРѕРЅ РґРІРёР¶РєР°; РґР»СЏ СЃС‚Р°СЂРѕРіРѕ РґРІРёР¶РєР° - РёР·РјРµСЂРµРЅРЅР°СЏ РїРѕС‚РµСЂСЏ HP.
--- Р”РІРёР¶РѕРє РїСЂРёРјРµРЅСЏРµС‚ РЅР°РєРѕРїР»РµРЅРЅСѓСЋ РґРµР»СЊС‚Сѓ Р·РґРѕСЂРѕРІСЊСЏ РїРѕР·Р¶Рµ: РЅРµСЃРєРѕР»СЊРєРѕ РїРѕРїР°РґР°РЅРёР№ РґРѕ UpdateCondition вЂ” РѕРґРЅР° РІС‹Р±РѕСЂРєР°.
+-- Смертельное попадание в тело: точный урон движка; для старого движка - измеренная потеря HP.
+-- Движок применяет накопленную дельту здоровья позже: несколько попаданий до UpdateCondition — одна выборка.
 local pending, ratios, attempted = {}, {}, {}
 local chance, threshold, debug = 0, 30, false
 local states, diagnostic, report_at = {}, {hits = 0, ready = 0, samples = 0, intercepted = 0}, 0
@@ -25,7 +25,7 @@ function forget(id)
   pending[id], ratios[id], attempted[id], states[id] = nil, nil, nil, nil
 end
 
--- РќРµРёР·РІРµСЃС‚РЅС‹Р№ СЃС‚СЂРµР»РѕРє РёР»Рё СЃРјРµРЅР° РѕСЂСѓР¶РёСЏ/РїР°С‚СЂРѕРЅР° РЅРµ РЅР°СЃР»РµРґСѓСЋС‚ С‡СѓР¶СѓСЋ РєР°Р»РёР±СЂРѕРІРєСѓ.
+-- Неизвестный стрелок или смена оружия/патрона не наследуют чужую калибровку.
 local function key_of(who, bone, kind)
   if not (who and (type(IsStalker) ~= "function" or IsStalker(who)) and who:alive() and type(who.active_item) == "function") then return nil end
   local w = who:active_item()
@@ -33,11 +33,11 @@ local function key_of(who, bone, kind)
   return tostring(kind) .. ":" .. tostring(bone) .. ":" .. tostring(who:id()) .. ":" .. tostring(w:id()) .. ":" .. tostring(w:get_ammo_type())
 end
 
--- РќСѓР»РµРІСѓСЋ РґРµР»СЊС‚Сѓ РґРѕ РїСЂРёРјРµРЅРµРЅРёСЏ ConditionHit РЅРµ РїСЂРёРЅРёРјР°РµРј Р·Р° РЅСѓР»РµРІСѓСЋ РїСЂРѕР±РёРІР°РµРјРѕСЃС‚СЊ.
+-- Нулевую дельту до применения ConditionHit не принимаем за нулевую пробиваемость.
 function sample(npc, tg)
   local id = npc:id()
   if debug and npc:alive() then
-    -- РљРѕСЂРѕС‚РєРѕРµ РїР°РґРµРЅРёРµ РґРІРёР¶РєР° Рё Р»РµР¶Р°С‰РёР№ СЃ РјР°Р»С‹Рј HP - СЂР°Р·РЅС‹Рµ СЃРѕСЃС‚РѕСЏРЅРёСЏ; СЂР°РЅСЊС€Рµ РёС… РЅРµ СЂР°Р·Р»РёС‡Р°Р» Р¶СѓСЂРЅР°Р».
+    -- Короткое падение движка и лежащий с малым HP - разные состояния; раньше их не различал журнал.
     local state = npc.health * 100 <= threshold and "low HP" or
       (xr_wounded.is_wounded(npc) and "wounded scheme" or
         (type(npc.critically_wounded) == "function" and npc:critically_wounded() and "critical animation" or nil))
@@ -59,7 +59,7 @@ function sample(npc, tg)
   local loss = p.health - health
   if loss > 0.001 then
     pending[id] = nil
-    -- РќРµ СѓС‡РёРј Р±СЂРѕРЅСЋ РїРѕ СЃРјРµСЃРё РєРѕСЃС‚РµР№/РёСЃС‚РѕС‡РЅРёРєРѕРІ, РЅРµР·Р°РІРµСЂС€С‘РЅРЅС‹Рј РєРѕР»Р»Р±РµРєР°Рј, СЃРјРµСЂС‚Рё РёР»Рё РґРѕР»РіРѕРјСѓ РєСЂРѕРІРѕС‚РµС‡РµРЅРёСЋ.
+    -- Не учим броню по смеси костей/источников, незавершённым коллбекам, смерти или долгому кровотечению.
     if p.key and not p.mixed and p.power > 0 and p.confirmed >= p.power - 0.00001 and
         tg - p.time <= 1500 and health > 0 and loss < p.health then
       local ratio = loss / p.power
@@ -75,7 +75,7 @@ function sample(npc, tg)
         npc:name(), math.floor(health * 100), health * 100 <= threshold)
     end
   elseif loss < -0.001 or tg - p.time > 1500 then
-    -- Р›РµС‡РµРЅРёРµ Рё РїРѕР·РґРЅРёРµ РёР·РјРµРЅРµРЅРёСЏ СЃРѕСЃС‚РѕСЏРЅРёСЏ РЅРµР»СЊР·СЏ РїСЂРёРїРёСЃР°С‚СЊ РѕРґРЅРѕРјСѓ РїРѕРїР°РґР°РЅРёСЋ.
+    -- Лечение и поздние изменения состояния нельзя приписать одному попаданию.
     pending[id] = nil
   end
 end
@@ -88,8 +88,8 @@ function on_hit(npc)
   end
 end
 
--- РЎРѕРІСЂРµРјРµРЅРЅС‹Р№ РґРІРёР¶РѕРє РїРµСЂРµРґР°С‘С‚ СѓР¶Рµ СЂР°СЃСЃС‡РёС‚Р°РЅРЅСѓСЋ РїРѕС‚РµСЂСЋ HP, РІРєР»СЋС‡Р°СЏ Р±СЂРѕРЅСЋ Рё РїСЂРµРґС‹РґСѓС‰РёРµ С…РёС‚С‹ РєР°РґСЂР°.
--- РЎС‚Р°СЂС‹Р№ before_hit РѕСЃС‚Р°С‘С‚СЃСЏ С‚РѕР»СЊРєРѕ Р·Р°РїР°СЃРЅС‹Рј РїСѓС‚С‘Рј: РґРІР° РїРµСЂРµС…РІР°С‚Р° РѕРґРЅРѕРіРѕ РїРѕРїР°РґР°РЅРёСЏ РЅРµРґРѕРїСѓСЃС‚РёРјС‹.
+-- Современный движок передаёт уже рассчитанную потерю HP, включая броню и предыдущие хиты кадра.
+-- Старый before_hit остаётся только запасным путём: два перехвата одного попадания недопустимы.
 function hit_event(bus)
   if type(bus.schema) == "function" and bus.schema("npc_on_before_health_damage") == "oNNo?II" then
     log("wound interception: exact post-armor health damage")
@@ -193,7 +193,7 @@ function before_hit(npc, power, dir, who, bone, kind, impulse, flags)
       diagnostic, report_at = {hits = 0, ready = 0, samples = 0, intercepted = 0}, tg + 10000
     end
   end
-  -- РќРµР»СЊР·СЏ РѕС†РµРЅРёРІР°С‚СЊ РµС‰С‘ РЅРµ РїСЂРёРјРµРЅС‘РЅРЅС‹Р№ СѓСЂРѕРЅ РѕС‚ РґСЂСѓРіРѕР№ РєРѕСЃС‚Рё/СЃС‚СЂРµР»РєР° РїРѕ С‚РµРєСѓС‰РµР№ РєР°Р»РёР±СЂРѕРІРєРµ.
+  -- Нельзя оценивать ещё не применённый урон от другой кости/стрелка по текущей калибровке.
   local compatible = not p or (not p.mixed and p.key == key and p.last_power == nil)
   local reserved_loss = p and ratio and p.power * ratio or 0
   local available = health - reserved_loss

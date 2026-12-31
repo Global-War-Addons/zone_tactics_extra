@@ -3,7 +3,7 @@ return function(context)
 local M = {}
 setmetatable(M, {__index = context})
 setfenv(1, M)
--- Р”РѕРєР»Р°РґС‹ СЃРІРѕРёС… СЂСЏРґРѕРІС‹С… РѕС‚СЂСЏРґРѕРІ. Р—РґРµСЃСЊ С‚РѕР»СЊРєРѕ СЃРѕРѕР±С‰РµРЅРёСЏ Рё СѓС‡С‘С‚ СЃРѕР±С‹С‚РёР№, Р±РµР· РёР·РјРµРЅРµРЅРёСЏ РїСЂРёРєР°Р·РѕРІ Рё С‚Р°РєС‚РёРєРё.
+-- Доклады своих рядовых отрядов. Здесь только сообщения и учёт событий, без изменения приказов и тактики.
 local operations, member_squads, outbox = {}, {}, {}
 local next_news, next_tick = 0, 0
 local NEWS_GAP, WAIT_GAP, STABLE_MS = 5000, 25000, 2500
@@ -52,7 +52,7 @@ local function loss(op, id, name)
 end
 
 local function members(op, squad)
-  -- РџСЂРѕРїР°РІС€РёР№/РїРµСЂРµРІРµРґС‘РЅРЅС‹Р№ NPC РЅРµ РѕР±СЉСЏРІР»СЏРµС‚СЃСЏ РїРѕРіРёР±С€РёРј; РїРѕРїРѕР»РЅРµРЅРёРµ С‚Р°РєР¶Рµ РЅРµ СѓРјРµРЅСЊС€Р°РµС‚ РїРѕС‚РµСЂРё.
+  -- Пропавший/переведённый NPC не объявляется погибшим; пополнение также не уменьшает потери.
   for id, name in pairs(op.members) do
     local se = alife_object(id)
     if se and se:name() == name and type(se.alive) == "function" then
@@ -155,7 +155,7 @@ end
 function order(squad, target)
   local op = squad and operations[squad.id]
   if not op or not target or target.id == (op.destination or op.target) then return end
-  -- 2026-11-15: РІС‹С…РѕРґ РЅР° СѓС†РµР»РµРІС€РёР№ РІСЂР°Р¶РµСЃРєРёР№ РѕС‚СЂСЏРґ Сѓ С‚РѕС‡РєРё (gw_squad_hunt) - С‡Р°СЃС‚СЊ С‚РѕР№ Р¶Рµ Р°С‚Р°РєРё, Р° РЅРµ РЅРѕРІС‹Р№ РїСЂРёРєР°Р·
+  -- 2026-11-15: выход на уцелевший вражеский отряд у точки (gw_squad_hunt) - часть той же атаки, а не новый приказ
   if gw_squad_hunt and gw_squad_hunt.active(squad.id) then return end
   if op.phase == "attack" and IsSmart(target) and target.owning_faction == op.faction and
     gw_squad_combat.recent_contact(squad.id) and eligible(squad) and moving_away(squad, op, target) then
@@ -177,7 +177,7 @@ local function enemies_at(target, faction)
   return false
 end
 
--- Р’С‹Р·С‹РІР°РµС‚СЃСЏ РїСЂРё СЂРµР°Р»СЊРЅРѕР№ СЃРјРµРЅРµ РІР»Р°РґРµР»СЊС†Р°. Р”РѕРєР»Р°Рґ Р¶РґС‘С‚ РѕРєРѕРЅС‡Р°РЅРёСЏ Р·Р°С‡РёСЃС‚РєРё, Р° РЅРµ РїСЂРѕСЃС‚Рѕ СЃРјРµРЅС‹ С†РІРµС‚Р° С„Р»Р°РіР°.
+-- Вызывается при реальной смене владельца. Доклад ждёт окончания зачистки, а не просто смены цвета флага.
 function captured(target, previous_owner)
   if not db.actor or target.owning_faction ~= sim_brain.actor_faction or previous_owner == target.owning_faction then
     return false
@@ -204,7 +204,7 @@ local function squad_update(squad)
   if not squad or squad.__gw_released then return end
   local op = operations[squad.id]
   if not op then
-    -- РЈР¶Рµ РёРґСѓС‰РёР№ Р±РѕР№ РїРѕСЃР»Рµ СѓСЃС‚Р°РЅРѕРІРєРё/Р·Р°РіСЂСѓР·РєРё: РїСЂРѕС€Р»С‹Рµ РїРѕС‚РµСЂРё РЅРµРёР·РІРµСЃС‚РЅС‹ Рё РЅРµ РІС‹РґР°СЋС‚СЃСЏ Р·Р° РЅСѓР»РµРІС‹Рµ.
+    -- Уже идущий бой после установки/загрузки: прошлые потери неизвестны и не выдаются за нулевые.
     if squad.online and squad.current_action == 0 and gw_squad_combat.recent_contact(squad.id) and eligible(squad) then
       local target = squad.assigned_target_id and alife_object(squad.assigned_target_id)
       if IsSmart(target) and target.owning_faction ~= squad:get_squad_community() and same_level(squad, target) and
@@ -285,7 +285,7 @@ local function update()
       end
     end
   end
-  -- РС‚РѕРіРѕРІС‹Р№ РґРѕРєР»Р°Рґ РЅРµ С‚РµСЂСЏРµС‚СЃСЏ, РµСЃР»Рё РѕС‚СЂСЏРґ СѓР¶Рµ РїРѕР»СѓС‡РёР» СЃР»РµРґСѓСЋС‰СѓСЋ Р·Р°РґР°С‡Сѓ РґРѕ РѕСЃРІРѕР±РѕР¶РґРµРЅРёСЏ СЂР°РґРёРѕСЌС„РёСЂР°.
+  -- Итоговый доклад не теряется, если отряд уже получил следующую задачу до освобождения радиоэфира.
   for i = #outbox, 1, -1 do
     local event = outbox[i]
     local squad, target = fresh(event), alife_object(event.kind == "withdraw" and event.destination or event.target)
@@ -303,7 +303,7 @@ local function update()
   if not selected or tg < next_news then return end
   local op, pending = selected.op, selected.event
   local author = op or pending
-  -- РћР±С‰Р°СЏ РЅР°СЃС‚СЂРѕР№РєР° SMS СЃРѕС…СЂР°РЅСЏРµС‚ РґРµР№СЃС‚РІРёРµ; РїСЂРё РІС‹РєР»СЋС‡РµРЅРёРё СЃС‚Р°СЂС‹Рµ РґРѕРєР»Р°РґС‹ РЅРµ РєРѕРїСЏС‚СЃСЏ РґРѕ РІРєР»СЋС‡РµРЅРёСЏ.
+  -- Общая настройка SMS сохраняет действие; при выключении старые доклады не копятся до включения.
   if axr_main.config:r_value("mm_options", "enable_enable_sms", 1, true) then
     utils.news_params(author.caption, pending.message, getSenderSmsIcon(author.faction), 0, 8000)
     utils.debug("[squad_report] %s: %s", author.identity, pending.message)

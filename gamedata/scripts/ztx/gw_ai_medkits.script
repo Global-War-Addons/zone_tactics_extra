@@ -39,7 +39,7 @@ local function load_settings()
   TARGET_MIN = 1
   KEEP_VANILLA_LOOT = true
   if type(ini_file) ~= "function" then return end
-  local ini = ini_file("ai_tweaks\\ztx_gw_squad_combat.ltx")
+  local ini = ini_file("ai_tweaks\\gw_squad_combat.ltx")
   if not ini or not ini:section_exist("settings") then return end
 
   ENABLED = read_bool(ini, "settings", "ensure_npc_medkits", true)

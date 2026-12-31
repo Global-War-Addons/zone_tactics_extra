@@ -3,22 +3,22 @@ return function(context)
 local M = {}
 setmetatable(M, {__index = context})
 setfenv(1, M)
--- Р”РѕР·Р°С‡РёСЃС‚РєР° С‚РѕС‡РєРё (2026-11-15).
--- Р–СѓСЂРЅР°Р» 15 РЅРѕСЏР±СЂСЏ (РўС‘РјРЅР°СЏ Р»РѕС‰РёРЅР°): РѕС‚СЂСЏРґ РґРѕС…РѕРґРёР» РґРѕ С†РµРЅС‚СЂР° РІСЂР°Р¶РµСЃРєРѕР№ С‚РѕС‡РєРё, Р±РѕР№С†С‹ РїРѕР»СѓС‡Р°Р»Рё РЅР° РЅРµР№ СЂР°Р±РѕС‚С‹ (РєР°СЂР°СѓР»,
--- РѕР±С…РѕРґ, РєРѕСЃС‚С‘СЂ) Рё "РїСЂРѕРіСѓР»РёРІР°Р»РёСЃСЊ", Р° СѓС†РµР»РµРІС€РёРµ Р·Р°С‰РёС‚РЅРёРєРё СЃРёРґРµР»Рё РЅР° СЃРІРѕРёС… РїРѕСЃС‚Р°С… РІ 40-80 Рј РѕС‚ С†РµРЅС‚СЂР° - С‚РѕС‡РєР° РЅРµ
--- Р±СЂР°Р»Р°СЃСЊ, РїРѕРєР° РёРіСЂРѕРє РЅРµ РґР°РІР°Р» РїСЂРёРєР°Р· "Р°С‚Р°РєРѕРІР°С‚СЊ РІСЂР°РіР°" РІСЂСѓС‡РЅСѓСЋ ("РІРѕС‚ РєРѕРіРґР° СЏ РЅР°Р¶Р°Р» Р°С‚Р°РєРѕРІР°С‚СЊ РєРѕРЅРєСЂРµС‚РЅРѕ РІСЂР°РіР°, РѕРЅРё
--- РЅР°С‡Р°Р»Рё РґРµР№СЃС‚РІРѕРІР°С‚СЊ РєР°Рє РЅР°РґРѕ"). Р—Р°С‡РёСЃС‚РєР° РїРѕ СЂРѕР»СЏРј (gw_squad_combat, FIGHT.sweep) СЃСЂС‹РІР°Р»Р°СЃСЊ: СЂРѕР»СЊ РЅРµ РѕР±РЅРѕРІР»СЏРµС‚СЃСЏ, РїРѕРєР°
--- Сѓ Р»СЋР±РѕРіРѕ Р±РѕР№С†Р° РѕС‚СЂСЏРґР° РµСЃС‚СЊ С†РµР»СЊ РґРІРёР¶РєР° РїРѕ РїР°РјСЏС‚Рё, Рё С‡РµСЂРµР· 5 СЃ РёСЃС‚РµРєР°РµС‚.
--- РўРµРїРµСЂСЊ РѕС‚СЂСЏРґ РґРµР»Р°РµС‚ С‚Рѕ Р¶Рµ, С‡С‚Рѕ РїСЂРёРєР°Р· РёРіСЂРѕРєР°: СЂСЏРґРѕРј СЃ С‚РѕС‡РєРѕР№ (hunt_start_dist), РїРѕСЃР»Рµ hunt_quiet_ms Р±РµР· Р±РѕСЏ, РµРіРѕ
--- С†РµР»СЊСЋ СЃС‚Р°РЅРѕРІРёС‚СЃСЏ Р¶РёРІРѕР№ РІСЂР°Р¶РµСЃРєРёР№ РѕС‚СЂСЏРґ - РіР°СЂРЅРёР·РѕРЅ СЌС‚РѕР№ С‚РѕС‡РєРё (РЅРµ РґР°Р»СЊС€Рµ hunt_far_dist РѕС‚ РЅРµС‘) РёР»Рё С‡СѓР¶РѕР№ РѕС‚СЂСЏРґ
--- РІРїР»РѕС‚РЅСѓСЋ Рє РЅРµР№ (hunt_near_dist). РћС‚СЂСЏРґ Р±РµР¶РёС‚ Рє РЅРµРјСѓ (sim_squad.set_target РЅР° РѕС‚СЂСЏРґ - С‚Р° Р¶Рµ Р»РѕРіРёРєР°, С‡С‚Рѕ Сѓ РїСЂРёРєР°Р·Р° СЃ
--- РєР°СЂС‚С‹), Р° РєРѕРіРґР° РІСЂР°РіР° РЅРµ СЃС‚Р°Р»Рѕ, РїСЂРѕС€Р»Рѕ hunt_timeout_ms Р±РµР· Р±РѕСЏ РёР»Рё РІСЂР°Рі СѓС€С‘Р» - РІРѕР·РІСЂР°С‰Р°РµС‚СЃСЏ Рє С‚РѕС‡РєРµ СЃ РїСЂРµР¶РЅРёРј
--- РїСЂРёРєР°Р·РѕРј. РќР° РѕРґРёРЅ РІСЂР°Р¶РµСЃРєРёР№ РѕС‚СЂСЏРґ РёРґС‘С‚ РЅРµ Р±РѕР»СЊС€Рµ РїРѕР»РѕРІРёРЅС‹ РµРіРѕ С‡РёСЃР»РµРЅРЅРѕСЃС‚Рё РІ РѕС‚СЂСЏРґР°С… (РЅР° РѕРґРёРЅРѕС‡РєСѓ - РѕРґРёРЅ РѕС‚СЂСЏРґ).
--- Р“Р°СЂРЅРёР·РѕРЅ СЃРІРѕРµР№ С‚РѕС‡РєРё РІС‹С…РѕРґРёС‚ С‚РѕР»СЊРєРѕ РЅР° РѕСЃС‚Р°С‚РєРё (РЅРµ Р±РѕР»СЊС€Рµ hunt_garrison_max_enemies Р±РѕР№С†РѕРІ, РЅРµ РґР°Р»СЊС€Рµ
--- hunt_garrison_dist РѕС‚ С†РµРЅС‚СЂР°) Рё С‚РѕР»СЊРєРѕ РµСЃР»Рё РЅР° С‚РѕС‡РєРµ РѕСЃС‚Р°С‘С‚СЃСЏ РґСЂСѓРіРѕР№ СЃРІРѕР№ РѕС‚СЂСЏРґ: РЅР°РІСЃС‚СЂРµС‡Сѓ Р°С‚Р°РєРµ РіР°СЂРЅРёР·РѕРЅ РЅРµ С…РѕРґРёС‚.
--- РќРѕРІС‹Р№ РїСЂРёРєР°Р· РёРіСЂРѕРєР° РѕС‚РјРµРЅСЏРµС‚ РІС‹С…РѕРґ. Р’С‹РєР»СЋС‡Р°С‚РµР»СЊ: hunt_remnants = false (ztx_gw_squad_combat.ltx).
+-- Дозачистка точки (2026-11-15).
+-- Журнал 15 ноября (Тёмная лощина): отряд доходил до центра вражеской точки, бойцы получали на ней работы (караул,
+-- обход, костёр) и "прогуливались", а уцелевшие защитники сидели на своих постах в 40-80 м от центра - точка не
+-- бралась, пока игрок не давал приказ "атаковать врага" вручную ("вот когда я нажал атаковать конкретно врага, они
+-- начали действовать как надо"). Зачистка по ролям (gw_squad_combat, FIGHT.sweep) срывалась: роль не обновляется, пока
+-- у любого бойца отряда есть цель движка по памяти, и через 5 с истекает.
+-- Теперь отряд делает то же, что приказ игрока: рядом с точкой (hunt_start_dist), после hunt_quiet_ms без боя, его
+-- целью становится живой вражеский отряд - гарнизон этой точки (не дальше hunt_far_dist от неё) или чужой отряд
+-- вплотную к ней (hunt_near_dist). Отряд бежит к нему (sim_squad.set_target на отряд - та же логика, что у приказа с
+-- карты), а когда врага не стало, прошло hunt_timeout_ms без боя или враг ушёл - возвращается к точке с прежним
+-- приказом. На один вражеский отряд идёт не больше половины его численности в отрядах (на одиночку - один отряд).
+-- Гарнизон своей точки выходит только на остатки (не больше hunt_garrison_max_enemies бойцов, не дальше
+-- hunt_garrison_dist от центра) и только если на точке остаётся другой свой отряд: навстречу атаке гарнизон не ходит.
+-- Новый приказ игрока отменяет выход. Выключатель: hunt_remnants = false (ztx_gw_squad_combat.ltx).
 
-local ini = ini_file("ai_tweaks\\ztx_gw_squad_combat.ltx")
+local ini = ini_file("ai_tweaks\\gw_squad_combat.ltx")
 local function num(key, default)
   local value = ini:r_float_ex("settings", key)
   if value == nil then return default end
@@ -36,7 +36,7 @@ local GARRISON_MAX = num("hunt_garrison_max_enemies", 2)
 local CHECK_MS, GARRISON_CHECK_MS = 3000, 9000
 ini = nil
 
--- squad id -> {enemy, name, point, order, at, garrison}; squad id -> {enemy id -> РґРѕ РєР°РєРѕРіРѕ РІСЂРµРјРµРЅРё РЅРµ С‚СЂРѕРіР°С‚СЊ}
+-- squad id -> {enemy, name, point, order, at, garrison}; squad id -> {enemy id -> до какого времени не трогать}
 local hunts, blocked, next_check, no_contact_strikes = {}, {}, {}, {}
 
 local SERVICE = {"_sim_squad_trader", "_sim_squad_mechanic", "_sim_squad_barmen", "_sim_squad_medik",
@@ -64,7 +64,7 @@ local function human(faction)
     not (is_squad_monster and is_squad_monster[faction])
 end
 
--- Р СЏРґРѕРІРѕР№ РѕС‚СЂСЏРґ Р»СЋРґРµР№ РІ РѕРЅР»Р°Р№РЅРµ, РєРѕС‚РѕСЂС‹Рј РЅРёРєС‚Рѕ РґСЂСѓРіРѕР№ РЅРµ СѓРїСЂР°РІР»СЏРµС‚
+-- Рядовой отряд людей в онлайне, которым никто другой не управляет
 local function eligible(squad)
   if not (squad.registered_in_simultaion == true and squad.online and squad.position) then return false end
   if not human(squad:get_squad_community()) or IsUniqSquad(squad) or IsLeaderSquad(squad) then return false end
@@ -81,7 +81,7 @@ local function eligible(squad)
   return gw_squad_roster.count(squad) > 0
 end
 
--- РўРѕС‡РєР° РѕС‚СЂСЏРґР°: С†РµР»СЊ РІ РїСѓС‚Рё (false) РёР»Рё РјРµСЃС‚Рѕ СЃС‚РѕСЏРЅРєРё (true)
+-- Точка отряда: цель в пути (false) или место стоянки (true)
 local function point_of(squad)
   if squad.current_action == 0 then
     local target = squad.assigned_target_id and alife_object(squad.assigned_target_id)
@@ -103,7 +103,7 @@ local function settlement(point)
   return props ~= nil and ((props.base or 0) > 0 or (props.combat_settlement or 0) > 0)
 end
 
--- Р–РёРІРѕР№ РІСЂР°Р¶РµСЃРєРёР№ РѕС‚СЂСЏРґ СЃ РїСЂРµР¶РЅРёРј РёРјРµРЅРµРј (id РїРѕРіРёР±С€РµРіРѕ РѕС‚СЂСЏРґР° РјРѕРі Р·Р°РЅСЏС‚СЊ РґСЂСѓРіРѕР№ РѕР±СЉРµРєС‚)
+-- Живой вражеский отряд с прежним именем (id погибшего отряда мог занять другой объект)
 local function enemy_of(squad, id, name)
   local other = id and alife_object(id)
   if not (IsSquad(other) and not other.__gw_released and other.position) then return nil end
@@ -121,7 +121,7 @@ local function hunters_of(enemy_id)
   return count
 end
 
--- РќР° С‚РѕС‡РєРµ РѕСЃС‚Р°С‘С‚СЃСЏ РґСЂСѓРіРѕР№ СЃРІРѕР№ РѕС‚СЂСЏРґ (РіР°СЂРЅРёР·РѕРЅ РЅРµ РѕСЃС‚Р°РІР»СЏРµС‚ С‚РѕС‡РєСѓ РїСѓСЃС‚РѕР№)
+-- На точке остаётся другой свой отряд (гарнизон не оставляет точку пустой)
 local function others_stay(squad, point)
   local board = SIMBOARD and SIMBOARD.smarts and SIMBOARD.smarts[point.id]
   local faction = squad:get_squad_community()
@@ -133,7 +133,7 @@ local function others_stay(squad, point)
   return false
 end
 
--- РќРµ РїРµСЂРµС‚СЏРіРёРІР°С‚СЊ РіР°СЂРЅРёР·РѕРЅ (Рё С€С‚СѓСЂРјСѓСЋС‰РёС…) РЅР° Р·Р°С‰РёС‚РЅРёРєРѕРІ СЃРѕСЃРµРґРЅРµР№ С‚РѕС‡РєРё РёР»Рё Р±Р°Р·С‹.
+-- Не перетягивать гарнизон (и штурмующих) на защитников соседней точки или базы.
 local function belongs_to_other_point(other, point, garrison)
   local other_smart_id = (other.smart_id and other.smart_id ~= point.id and other.smart_id) or
     (hunts[other.id] and hunts[other.id].garrison and hunts[other.id].point ~= point.id and hunts[other.id].point) or
@@ -250,7 +250,7 @@ local function finish(squad, hunt, reason, block)
   end
 end
 
--- РРґС‘С‚ Р»Рё РѕС‚СЂСЏРґ СЃРµР№С‡Р°СЃ РЅР° РІСЂР°Р¶РµСЃРєРёР№ РѕС‚СЂСЏРґ РїРѕ СЌС‚РѕРјСѓ РїСЂР°РІРёР»Сѓ (РґРѕРєР»Р°РґС‹ РёРіСЂРѕРєСѓ РЅРµ СЃС‡РёС‚Р°СЋС‚ СЌС‚Рѕ РЅРѕРІС‹Рј РїСЂРёРєР°Р·РѕРј)
+-- Идёт ли отряд сейчас на вражеский отряд по этому правилу (доклады игроку не считают это новым приказом)
 function active(squad_id)
   return hunts[squad_id] ~= nil
 end
@@ -281,7 +281,7 @@ function defense_point(squad)
   return point
 end
 
--- Р“Р°СЂРЅРёР·РѕРЅРЅС‹Рµ РѕС‚СЂСЏРґС‹, РІСЂРµРјРµРЅРЅРѕ РІС‹С€РµРґС€РёРµ РЅР° Р·Р°С‡РёСЃС‚РєСѓ РѕСЃС‚Р°С‚РєРѕРІ Сѓ point_id: С‚РѕС‡РєР° РЅРµ РґРѕР»Р¶РЅР° С‚РµСЂСЏС‚СЊ РІР»Р°РґРµР»СЊС†Р°.
+-- Гарнизонные отряды, временно вышедшие на зачистку остатков у point_id: точка не должна терять владельца.
 function garrison_hunters_for_point(point_id)
   if not (ENABLED and point_id) then return nil end
   local out
@@ -300,7 +300,7 @@ function garrison_hunters_for_point(point_id)
   return out
 end
 
--- Р’С‹Р·С‹РІР°РµС‚СЃСЏ РёР· sim_squad.squad_on_update РґРѕ squad_update: РїРѕРіРёР±С€СѓСЋ С†РµР»СЊ-РѕС‚СЂСЏРґ С‚РѕС‚ Р·Р°РјРµРЅРёР» Р±С‹ СЃР»СѓС‡Р°Р№РЅРѕР№ С‚РѕС‡РєРѕР№.
+-- Вызывается из sim_squad.squad_on_update до squad_update: погибшую цель-отряд тот заменил бы случайной точкой.
 function update(squad)
   if not ENABLED or not IsSquad(squad) or squad.__gw_released then return end
   local id, tg = squad.id, time_global()
@@ -310,7 +310,7 @@ function update(squad)
       return finish(squad, hunt, "surge started", true)
     end
     if squad.assigned_target_id ~= hunt.enemy and squad.current_target_id ~= hunt.enemy then
-      hunts[id] = nil -- РґСЂСѓРіРѕР№ РїСЂРёРєР°Р· (РёРіСЂРѕРє, СЂР°СЃСЃРµР»РµРЅРёРµ, РѕС„Р»Р°Р№РЅ-Р±РѕР№)
+      hunts[id] = nil -- другой приказ (игрок, расселение, офлайн-бой)
       squad.gw_hunt_return_smart = nil
       return
     end
@@ -362,7 +362,7 @@ function update(squad)
     if gw_squad_combat.gathering(squad) or
         (settlement(point) and not (gw_squad_combat.sweep_stalled_for_hunt and
           gw_squad_combat.sweep_stalled_for_hunt(squad, point, tg))) then
-      return -- Р±Р°Р·Р° Рё РїРѕСЃРµР»РµРЅРёРµ Р·Р°С‡РёС‰Р°СЋС‚СЃСЏ РїРѕ Р·РґР°РЅРёСЏРј (gw_squad_combat, FIGHT.sweep); СЃР±РѕСЂ РїРµСЂРµРґ Р°С‚Р°РєРѕР№ РЅРµ СЃСЂС‹РІР°РµС‚СЃСЏ
+      return -- база и поселение зачищаются по зданиям (gw_squad_combat, FIGHT.sweep); сбор перед атакой не срывается
     end
   end
   local enemy = pick(squad, point, garrison, tg)
@@ -398,7 +398,7 @@ local function load_state(m_data)
   hunts = type(m_data.gw_squad_hunt) == "table" and m_data.gw_squad_hunt or {}
   m_data.gw_squad_hunt = nil
   local now = time_global()
-  for _, hunt in pairs(hunts) do hunt.at = now end -- time_global РїРѕСЃР»Рµ Р·Р°РіСЂСѓР·РєРё РЅР°С‡РёРЅР°РµС‚СЃСЏ Р·Р°РЅРѕРІРѕ
+  for _, hunt in pairs(hunts) do hunt.at = now end -- time_global после загрузки начинается заново
 end
 
 function start()
