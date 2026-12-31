@@ -2,7 +2,7 @@
 
 [Русский](README.md) · [Features and settings](catalog/description.en.md)
 
-Adapted from [Shakle’s Zone Tactics](https://github.com/Shakle/zonetactics) for Global-War-Dev. The icon and cover are based on the [original artwork](https://github.com/Shakle/zonetactics/blob/main/docs/cover-ru.jpg). See LICENSE.
+Adapted from [Shakle’s Zone Tactics](https://github.com/Shakle/zonetactics) for Global-War-Dev. It corresponds to Zone Tactics 1.0.6 - Patch 1. The icon and cover are based on the [original artwork](https://github.com/Shakle/zonetactics/blob/main/docs/cover-ru.jpg). See LICENSE.
 
 Install through the GlobalWar launcher or extract the release into a folder named `zone_tactics_extra` under your addon directory. Pass the parent directory to `-addon_dir`. Do not enable the original Zone Tactics alongside this package.
 
