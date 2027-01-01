@@ -428,7 +428,7 @@ function add_post_combat_idle(npc)
   local combat_action_planner = cast_planner(combat_action)
 
   db.storage[npc:id()].post_combat_wait = {}
-  local storage = db.storage[npc:id()].post_combat_wait
+  local storage = zone_tactics_extra_own.keep(db.storage[npc:id()], "post_combat_wait")
 
   manager:remove_evaluator(stalker_ids.property_enemy)
   manager:add_evaluator(stalker_ids.property_enemy, evaluator_combat_enemy(storage, "ztx_combat_enemy"))

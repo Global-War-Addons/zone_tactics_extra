@@ -644,6 +644,7 @@ end
 
 function setup_generic_scheme(npc, ini, scheme, section, stype, temp)
   local st = xr_logic.assign_storage_and_bind(npc, ini, "facer", section, temp)
+  zone_tactics_extra_own.keep(db.storage[npc:id()], "facer")
 end
 
 function add_to_binder(npc, ini, scheme, section, storage, temp)
@@ -724,7 +725,7 @@ end
 -- gw_npc asks for these functions by name (GW, stage D). Who may be punched is decided by evaluator_facer and
 -- evaluator_steal_up above: nothing else may start a punch.
 function native_target_id(npc)
-  return utils.load_var(npc, "facer_target", nil) or false
+  return false
 end
 
 function native_target_in_reach(npc)
