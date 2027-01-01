@@ -265,7 +265,7 @@ end
 -----------------------------------------------------------------------------
 -- 																PUBLIC
 -----------------------------------------------------------------------------
-function set_script_danger(npc, time, who_id, pos)
+local function arm_script_danger(npc, time, who_id, pos)
   local id = npc:id()
   if not (script_danger[id]) then
     script_danger[id] = {danger_time = time_global(), danger_inertion = time, id = who_id, position = pos}
@@ -275,6 +275,37 @@ function set_script_danger(npc, time, who_id, pos)
     script_danger[id].id = who_id
     script_danger[id].position = pos
   end
+end
+
+-- True while gw_npc arms the danger of sounds itself (asked once per frame)
+local native_arm_at, native_arm_mode = -1, 0
+local function native_arm_leads()
+  local now = time_global()
+  if native_arm_at ~= now then
+    native_arm_at, native_arm_mode = now, 0
+    local api = rawget(_G, "plugins")
+    if api and api.has("gw_npc.script_danger_arm") then
+      native_arm_mode = tonumber(api.call("gw_npc.script_danger_arm")) or 0
+    end
+  end
+  return native_arm_mode == 1
+end
+
+-- In its mode 2 gw_npc only compares the sounds it would answer with those that we did
+local function native_arm_report(npc, who_id)
+  local leads = native_arm_leads()
+  if not leads and native_arm_mode == 2 and plugins.has("gw_npc.script_danger_armed") then
+    plugins.call("gw_npc.script_danger_armed", npc, who_id)
+  end
+end
+
+-- gw_npc calls this for a sound with its author and place, by the rules of the base. npc_on_hear_callback below answers
+-- the same sound by ours (service NPCs, a squad on the march), so the call of the module is not needed.
+function set_script_danger(npc, time, who_id, pos)
+  if who_id and pos and native_arm_leads() then
+    return
+  end
+  arm_script_danger(npc, time, who_id, pos)
 end
 
 function has_danger(npc)
@@ -645,7 +676,8 @@ local function npc_on_hear_callback(npc, who_id, s_type, dist, sound_power, soun
     end
 
     if (who_id == 0 or npc:relation(who) >= 2) then
-      set_script_danger(npc, 7000, who_id, utils.vector_copy_by_val(sound_position))
+      native_arm_report(npc, who_id)
+      arm_script_danger(npc, 7000, who_id, utils.vector_copy_by_val(sound_position))
     end
   end
 end
@@ -687,7 +719,7 @@ local function npc_on_hit_callback(npc, amount, local_direction, who, bone_index
   end
   local inertion = is_srv and SERVICE_DANGER_INERTION_MS or 7000
   local who_pos = who and type(who.position) == "function" and vector():set(who:position()) or nil
-  set_script_danger(npc, inertion, who_id, who_pos)
+  arm_script_danger(npc, inertion, who_id, who_pos)
 end
 
 local function get_rand_vertex(npc, vo)
@@ -1423,6 +1455,14 @@ local function script_action_danger_grenade(npc, st, bd, best_danger_object, dep
   end
 end
 
+-- gw_npc relation_guard: the actor killed this stalker by accident in a fight, so the squad finding the corpse does not
+-- turn hostile for it. Without the module every kill counts
+local function corpse_kill_accidental(corpse_id)
+  local p = rawget(_G, "plugins")
+  return p ~= nil and p.has("gw_npc.relation_kill_accidental") and
+    p.call("gw_npc.relation_kill_accidental", corpse_id) == true
+end
+
 local function script_action_danger_corpse(npc, st, bd, best_danger_object, dependent_object, bd_type)
   --alun_utils.debug_write("script_action_danger_corpse")
   -- In this case corpse is best_danger_object; dependent_object should be killer or it's probably nil
@@ -1452,7 +1492,7 @@ local function script_action_danger_corpse(npc, st, bd, best_danger_object, depe
   -- force hostile to killer
   if
     (st.stage >= 4 and killer and killer:id() == 0 and killer:alive() and npc:relation(killer) < game_object.enemy and
-      npc:see(killer))
+      npc:see(killer) and not corpse_kill_accidental(bdo:id()))
    then
     local squad = get_object_squad(npc)
     if (squad) then
@@ -1957,14 +1997,14 @@ function add_to_binder(npc, ini, scheme, section, storage, temp)
   local manager = npc:motivation_action_manager()
 
   manager:remove_evaluator(stalker_ids.property_danger)
-  manager:add_evaluator(stalker_ids.property_danger, evaluator_danger("danger", storage, npc))
-  manager:add_evaluator(evaid, evaluator_check_danger("script_danger", storage, npc))
+  manager:add_evaluator(stalker_ids.property_danger, evaluator_danger("ztx_danger", storage, npc))
+  manager:add_evaluator(evaid, evaluator_check_danger("ztx_script_danger", storage, npc))
 
   local danger_action = manager:action(stalker_ids.action_danger_planner)
   local danger_action_planner = cast_planner(danger_action)
 
   danger_action_planner:remove_evaluator(stalker_ids.property_danger)
-  danger_action_planner:add_evaluator(stalker_ids.property_danger, evaluator_danger("danger", storage, npc))
+  danger_action_planner:add_evaluator(stalker_ids.property_danger, evaluator_danger("ztx_danger", storage, npc))
 
   local wp = world_property
 
@@ -2023,4 +2063,16 @@ end
 -- GW computes this input in the NPC binder (xr_motivator, run_evaluator_inputs) and its evaluators only read it.
 -- The evaluators of this file compute it themselves when the planner asks, so the binder has nothing to do here.
 function update_danger(npc, st)
+end
+
+-- gw_npc asks for these functions by name (GW, stage D). evaluator_danger and evaluator_check_danger above answer
+-- when the planner asks, so there is nothing to recompute for it, and the danger is their last answer.
+function native_is_danger(npc)
+  return has_danger(npc)
+end
+
+function update_danger_for(npc)
+end
+
+function update_script_danger_for(npc)
 end

@@ -1084,7 +1084,7 @@ function add_to_binder(npc, char_ini, scheme, section, st, temp)
     --temp.needs_configured = false
     manager:add_evaluator(xr_evaluators_id.wounded_exist, property_evaluator_const(false))
   else
-    manager:add_evaluator(xr_evaluators_id.wounded_exist, evaluator_wounded_exist("wounded_exist", st))
+    manager:add_evaluator(xr_evaluators_id.wounded_exist, evaluator_wounded_exist("ztx_wounded_exist", st))
   end
 
   local wp = world_property
@@ -1162,4 +1162,26 @@ end
 -- GW computes this input in the NPC binder (xr_motivator, run_evaluator_inputs) and its evaluators only read it.
 -- The evaluators of this file compute it themselves when the planner asks, so the binder has nothing to do here.
 function update_scan(npc, st)
+end
+
+-- gw_npc asks for these functions by name (GW, stage D). evaluator_wounded_exist above chooses and books the
+-- wounded, so its scanner is off for every NPC.
+function native_scan_enabled(npc)
+  return false
+end
+
+function native_help_allowed(id)
+  local st = db.storage[id]
+  return st ~= nil and st.wounded ~= nil and st.wounded.not_for_help ~= true
+end
+
+function native_release(npc)
+  return false
+end
+
+function native_commit(npc, wounded_id, vertex_id, x, y, z)
+  return false
+end
+
+function native_lua_scan(npc)
 end

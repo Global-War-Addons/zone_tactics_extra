@@ -884,7 +884,7 @@ function add_to_binder(npc, char_ini, scheme, section, st, temp)
   local manager = npc:motivation_action_manager()
   local wp = world_property
 
-  manager:add_evaluator(xr_evaluators_id.stohe_meet_base + 1, evaluator_contact("meet_contact", st))
+  manager:add_evaluator(xr_evaluators_id.stohe_meet_base + 1, evaluator_contact("ztx_meet_contact", st))
 
   temp.action = action_meet_wait(npc:name(), "action_process_meet", st, char_ini)
 

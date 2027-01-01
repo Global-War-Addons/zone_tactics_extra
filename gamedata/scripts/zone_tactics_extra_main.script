@@ -189,6 +189,46 @@ local SHARED = {"gw_squad_roster","gw_squad_hunt","gw_garrison_balance","gw_squa
   "gw_combat_wounds","gw_zombied","gw_ai_medkits","gw_hit_fx"}
 local full, ini, gw_tactics, gw_support, gw_mode, gw_watch, restore_rules, restore_menu
 
+-- gw_npc writes the danger, the talk, the punches and the pause after a fight of an NPC where our scripts keep theirs. The
+-- module has a switch for each of these inputs, 0 leaves the input to the scripts. The console stores the switches in
+-- plugins.ltx, so the player's values come back when the game is left, and after a crash from axr_options.ltx.
+local INPUTS = {"gw_npc_input_danger","gw_npc_input_facer","gw_npc_input_meet","gw_npc_input_post_combat",
+  "gw_npc_input_usability"}
+local inputs
+local function take_inputs()
+  local native = addons.get("gw_npc")
+  if inputs or not native or native.state ~= "active" then return end
+  inputs = {}
+  local console, config, changed = get_console(), axr_main.config, false
+  for _, name in ipairs(INPUTS) do
+    local value, kept = console:get_integer(name), config:r_value(TAB,name,2)
+    if value == 0 then value = kept or 0 end
+    if value ~= 0 then
+      inputs[name] = value
+      if value ~= kept then
+        config:w_value(TAB,name,value)
+        changed = true
+      end
+      console:execute(name.." 0")
+    end
+  end
+  if changed then config:save() end
+  utils.debug("[ztx] gw_npc is on, the danger, talk, punches and pauses of the NPCs stay with our scripts")
+end
+
+local function return_inputs()
+  if not inputs then return end
+  local console, config, changed = get_console(), axr_main.config, false
+  for name, value in pairs(inputs) do
+    -- A value set by hand during the game stays
+    if console:get_integer(name) == 0 then console:execute(name.." "..value) end
+    config:remove_line(TAB,name)
+    changed = true
+  end
+  if changed then config:save() end
+  inputs = nil
+end
+
 local function create()
   callbacks, contact, flags = {}, {}, {}
   ini = ini_file(SETTINGS)
@@ -343,17 +383,14 @@ function on_game_start()
   end
   source = "campaign"
   stop_campaign = require("scripts.ztx.campaign")(ctx,flags,ini,listen,hook)
-  -- The engine loads both addons, and the launcher looks at "conflicts" only when it installs one.
-  local native = addons.get("gw_npc")
-  if native and native.state == "active" then
-    utils.warn("[ztx] gw_npc is on together with zone_tactics_extra: turn gw_npc off in the launcher")
-    source = "conflict"
-    listen("actor_on_first_update", function() news_manager.send_tip(db.actor, "st_ztx_gw_npc_conflict", 5, nil, 20000) end)
-  end
+  take_inputs()
+  source = "gw_npc"
+  listen("actor_on_net_destroy", return_inputs)
   utils.debug("[ztx] ready, %s squad combat",full and "full" or "light")
 end
 
 function on_unload()
+  return_inputs()
   if stop_campaign then stop_campaign() stop_campaign=nil end
   for _, h in pairs(hooks or {}) do addons.unhook(h) end
   for _, cb in ipairs(callbacks or {}) do UnregisterScriptCallback(cb[1], cb[2]) end
