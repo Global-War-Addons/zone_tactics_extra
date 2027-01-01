@@ -16,6 +16,6 @@ Since 1.0.7 squads fight by the rules of Zone Tactics and the built-in tactics o
 
 The main menu shows the name and version of the addon. The menu music follows only the music volume slider.
 
-Version 1.0.7 was checked in the game on macOS: squad fights to the end, saving and loading in a fight, orders in the command mode, the "Full squad combat" switch. It has not been checked on Windows yet.
+Version 1.0.8 was checked in the game on macOS with `gw_npc` on and off: squad fights to the end, saving and loading, an order in the command mode, talking to the wounded, the "Full squad combat" switch. It has not been checked on Windows yet.
 
 The NPC shooting balance (spread, bursts and pauses, the effect of rank) is a separate file, `gamedata/configs/mod_system_ztx_fire.ltx`. It works only while the addon is on. To keep the shooting of GlobalWar, rename this file to `.disabled`.
