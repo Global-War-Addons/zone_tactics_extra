@@ -1,6 +1,6 @@
 **Version 1.0.8: works together with `gw_npc`**
 
-You no longer need to turn off the addon `gw_npc`. Talking to a wounded NPC no longer crashes the game.
+You no longer need to turn off the addon `gw_npc`. Talking to a wounded NPC no longer crashes the game. The PDA map shows detailed hints for points and squads again.
 
 ## Life in the Zone
 
