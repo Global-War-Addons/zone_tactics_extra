@@ -1,6 +1,6 @@
-**Version 1.0.7: full squad combat**
+**Version 1.0.8: works together with `gw_npc`**
 
-**Turn off the addon `gw_npc` in the launcher first (the addons page), then install this one.** They do not work together: `gw_npc` moves the fighters itself, and the launcher refuses 1.0.7 while it is on.
+You no longer need to turn off the addon `gw_npc`. Talking to a wounded NPC no longer crashes the game. The PDA map shows detailed hints for points and squads again.
 
 ## Life in the Zone
 
